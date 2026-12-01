@@ -24,3 +24,11 @@ Precisa de Node 18+ e internet no `npm i` (three, gsap, lenis, optician-sans, vi
 6. Frases técnicas das lentes (visão simples, multifocal, antirreflexo, lente fina) são genéricas: conferir com a loja.
 
 O guia técnico completo do projeto está em `CLAUDE.md` (seção "Personalizar").
+
+## Rolagem (dez/2026)
+
+- Metade da rolagem: `PASSO` 1 em `src/motion/roteiro.js` (era 2).
+- O filme segue a rolagem na hora, sem teto de velocidade, em `src/motion/diretor.js`.
+- Sem o ímã das paradas (lenis/snap) e sem a parede do fim; o estojo acelera sozinho se a pessoa passar direto.
+- Lenis mais rápido: `lerp` 0,16 e `wheelMultiplier` 1,15.
+- Resolução máxima 1,25× no celular e 1,5× no computador, com ajuste automático.
