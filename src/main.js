@@ -50,7 +50,7 @@ async function inicia() {
   ]);
   carga.passo();
 
-  const palco = new Palco(document.querySelector('.palco'), { dprMax: 1 }  /* Uno: modo leve — nunca acima de 1 pixel por pixel de tela */);
+  const palco = new Palco(document.querySelector('.palco'), { dprMax: 1.5 }  /* Uno: texto nítido; o peso do 3D é controlado pela escala da armação no palco.js */);
   const tartaruga = await textura('/img/tartaruga.webp');
   carga.passo();
   await palco.montaOculos(tartaruga);

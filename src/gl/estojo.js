@@ -167,6 +167,7 @@ export class Estojo {
     );
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 3;
+    this.mesh.layers.set(1);  // Uno: desenhado no alvo menor do palco
     this.grupo.add(this.mesh);
     this.grupo.visible = false;
   }

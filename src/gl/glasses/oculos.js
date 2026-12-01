@@ -322,11 +322,14 @@ float fora(vec2 uv) { vec2 f = max(-uv, uv - 1.0); return max(max(f.x, f.y), 0.0
 // as últimas linhas da tela têm a borda escura da foto: a lente lê sempre um pouco para dentro,
 // e mais para dentro quanto mais desfocado (o desfoque espalha essa borda)
 vec2 dentro(vec2 uv, float r) { vec2 m = (3.0 + 90.0 * r) / uTam[0]; return clamp(uv, m, 1.0 - m); }
+uniform sampler2D uProfArm;
 void main() {
+  vec2 suv = gl_FragCoord.xy / uRes;
+  // a armação e o estojo vêm de outro alvo: a lente some onde eles estão na frente dela
+  if (texture(uProfArm, suv).r < gl_FragCoord.z) discard;
   vec4 c = campo(vec2(abs(vLocal.x), vLocal.y));
   float dh = c.w;
   if (dh > 0.75) discard;
-  vec2 suv = gl_FragCoord.xy / uRes;
   float rn = clamp(1.0 + dh / 21.0, 0.0, 1.0);
   vec2 lp = vec2((abs(vLocal.x) - abs(uCx)), vLocal.y) / 23.6;
   float fx = abs(lp.x);
@@ -450,6 +453,7 @@ export class Oculos {
     this.armacao.geometry.scale(168, 80, 186).translate(0, 0, -79);
     this.armacao.frustumCulled = false;
     this.armacao.renderOrder = 2;
+    this.armacao.layers.set(1);  // Uno: desenhada no alvo menor do palco
     this.grupo.add(this.armacao);
 
     // lentes: uma malha curva por lado, grande o bastante para os quatro modelos; o furo recorta no shader
@@ -478,7 +482,7 @@ export class Oculos {
           uFoco: { value: 0 }, uTinta: { value: 0 }, uG15: { value: new THREE.Vector3(0.1, 0.125, 0.092) },
           uReflexo: { value: 0.1 }, uLado: { value: lado },
           uMulti: { value: 0 }, uFantasma: { value: 0 }, uVarreAR: { value: -0.3 }, uGrosso: { value: 0 }, uPolar: { value: 0 },
-          uMira: { value: this.mira },
+          uMira: { value: this.mira }, uProfArm: { value: null },
         },
       });
       const me = new THREE.Mesh(g, mat);
@@ -557,6 +561,7 @@ export class Oculos {
     const v = new THREE.Vector3();
     const lt = this.lenteNaTela(camera, 1);
     const rPx = Math.max(20, lt.r * altura);
+    this.rLente = lt.r;
     for (const l of this.lentes) {
       const lado = l.material.uniforms.uLado.value;
       v.set(this.cx * lado, 0, 0.9).applyMatrix4(this.grupo.matrixWorld).project(camera);
@@ -564,6 +569,16 @@ export class Oculos {
       l.material.uniforms.uRes.value.set(largura, altura);
       // a franja fica com ~6 px de desenho na borda, qualquer que seja o tamanho da lente na tela
       l.material.uniforms.uFranja.value = Math.min(0.035, (6 / rPx)) * this.demo.franja;
+    }
+  }
+
+  /** as lentes desenham na resolução cheia da tela, testando a profundidade da armação (alvo menor) */
+  resLentes(largura, altura, prof) {
+    const rPx = Math.max(20, (this.rLente ?? 0.1) * altura);
+    for (const l of this.lentes) {
+      const u = l.material.uniforms;
+      u.uRes.value.set(largura, altura); u.uProfArm.value = prof;
+      u.uFranja.value = Math.min(0.035, 6 / rPx) * this.demo.franja;
     }
   }
 

@@ -12,10 +12,10 @@ export class Palco {
   constructor(canvas, { dprMax = 2 } = {}) {
     this.canvas = canvas;
     this.dprMax = dprMax;
-    // qualidade adaptativa: a resolução interna cai se o quadro passa de ~19 ms e volta devagar se sobra tempo.
-    // É o que segura os 60 fps em notebook com placa integrada (o raymarching e a pirâmide pesam por pixel).
-    // começa em 0,8 (a página é quase toda desfocada: quase não se nota) e cai até 0,5 se precisar
-    this.escala = 0.8;
+    // Uno: a página (texto, fotos, desfoque e lentes) fica sempre na resolução da tela, nítida.
+    // Só a armação e o estojo (o raymarching, que é o que pesa) desenham num alvo menor, que se
+    // ajusta sozinho: começa em 0,75 e cai até 0,45 se o quadro passar de ~18 ms.
+    this.escala = 0.75;
     this.medidor = { soma: 0, n: 0, ultimo: 0, desde: 0 };
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false }));
     r.autoClear = false;
@@ -35,6 +35,9 @@ export class Palco {
     const rtOp = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false };
     this.niveis = Array.from({ length: NIVEIS }, () => new THREE.WebGLRenderTarget(4, 4, rtOp));
     this.rtComp = new THREE.WebGLRenderTarget(4, 4, rtOp);
+    const prof = new THREE.DepthTexture(4, 4);
+    prof.minFilter = prof.magFilter = THREE.NearestFilter;
+    this.rtArm = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, depthTexture: prof, generateMipmaps: false });
 
     // uniforms compartilhados pela composição, pelas lentes e pela armação
     this.u = {
@@ -59,6 +62,13 @@ export class Palco {
       uDpr: { value: 1 },
     });
     this.matTela = tela(fragTela, { uFonte: { value: this.rtComp.texture }, uGrao: { value: 0.012 }, uSemente: { value: 0 } });
+    // a armação e o estojo (já em sRGB, alfa pré-multiplicado) ampliados por cima da página
+    this.matArm = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3, vertexShader: vertTela, depthTest: false, depthWrite: false, transparent: true,
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      uniforms: { uFonte: { value: this.rtArm.texture } },
+      fragmentShader: `in vec2 vUv; uniform sampler2D uFonte; out vec4 cor; void main() { cor = texture(uFonte, vUv); }`,
+    });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.matReduz);
     this.quad.frustumCulled = false;
     this.camQuad = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -86,7 +96,7 @@ export class Palco {
 
   resize() {
     const w = window.innerWidth, h = window.innerHeight;
-    this.dpr = Math.max(0.45, Math.min(window.devicePixelRatio || 1, this.dprMax) * this.escala);
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.dprMax);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setSize(w, h, false);
     this.w = w; this.h = h;
@@ -99,6 +109,8 @@ export class Palco {
       lw = Math.max(1, Math.round(lw / 2)); lh = Math.max(1, Math.round(lh / 2));
     }
     this.rtComp.setSize(bw, bh);
+    this.aw = Math.max(2, Math.round(bw * this.escala)); this.ah = Math.max(2, Math.round(bh * this.escala));
+    this.rtArm.setSize(this.aw, this.ah);
     this.u.uAspecto.value = w / h;
     this.matComp.uniforms.uRes.value.set(bw, bh);
     this.matComp.uniforms.uDpr.value = this.dpr;
@@ -129,12 +141,16 @@ export class Palco {
     if (location.search.includes('fps')) {
       let el = document.getElementById('fps');
       if (!el) { el = document.createElement('div'); el.id = 'fps'; el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;font:12px monospace;background:#000;color:#0f0;padding:4px 6px'; document.body.append(el); }
-      el.textContent = `${(1000 / media).toFixed(0)} fps · ${media.toFixed(1)} ms · escala ${this.escala.toFixed(2)} · ${this.bw}x${this.bh}`;
+      el.textContent = `${(1000 / media).toFixed(0)} fps · ${media.toFixed(1)} ms · página ${this.bw}x${this.bh} · 3D ${this.aw}x${this.ah}`;
     }
     let nova = this.escala;
-    if (media > 18) nova = Math.max(0.5, this.escala * (media > 28 ? 0.7 : 0.85));
-    else if (media < 12 && this.escala < 0.9) nova = Math.min(1, this.escala + 0.08);
-    if (Math.abs(nova - this.escala) > 0.01) { this.escala = nova; this.resize(); }
+    if (media > 18) nova = Math.max(0.45, this.escala * (media > 28 ? 0.7 : 0.85));
+    else if (media < 12 && this.escala < 1) nova = Math.min(1, this.escala + 0.08);
+    if (Math.abs(nova - this.escala) > 0.01) {
+      this.escala = nova;
+      this.aw = Math.max(2, Math.round(this.bw * nova)); this.ah = Math.max(2, Math.round(this.bh * nova));
+      this.rtArm.setSize(this.aw, this.ah);
+    }
   }
 
   render(tempo) {
@@ -176,8 +192,21 @@ export class Palco {
     this.quad.material = this.matTela;
     r.render(this.quad, this.camQuad);
 
-    if (this.oculos) this.oculos.quadro(this.camera, this.bw, this.bh, this.bh);
-    if (this.estojo) this.estojo.quadro(this.camera, this.bh);
+    // 1) armação e estojo no alvo menor (com profundidade, que as lentes leem depois)
+    if (this.oculos) this.oculos.quadro(this.camera, this.aw, this.ah, this.ah);
+    if (this.estojo) this.estojo.quadro(this.camera, this.ah);
+    r.setRenderTarget(this.rtArm);
+    r.setClearColor(0x000000, 0);
+    r.clear(true, true, false);
+    this.camera.layers.set(1);
+    r.render(this.cena, this.camera);
+    // 2) na tela: a armação ampliada e, por cima, as lentes em resolução cheia (nítidas)
+    r.setRenderTarget(null);
+    this.quad.material = this.matArm;
+    r.render(this.quad, this.camQuad);
+    if (this.oculos) this.oculos.resLentes(this.bw, this.bh, this.rtArm.depthTexture);
+    r.clear(false, true, false);
+    this.camera.layers.set(0);
     r.render(this.cena, this.camera);
   }
 }
