@@ -147,7 +147,7 @@ vec3 normalFD(vec3 p) {
 }
 float oclusao(vec3 p, vec3 n) {
   float o = 0.0, s = 1.0;
-  for (int i = 1; i <= 4; i++) { float h = 0.45 + 1.15 * float(i); o += (h - dist(p + n * h)) * s; s *= 0.6; }
+  for (int i = 1; i <= 2; i++) { float h = 0.45 + 2.3 * float(i); o += (h - dist(p + n * h)) * s; s *= 0.6; }  // Uno: 2 amostras (eram 4)
   return clamp(1.0 - 0.085 * o, 0.25, 1.0);
 }
 vec2 caixa(vec3 ro, vec3 rd) {
@@ -239,14 +239,14 @@ void main() {
   float melhor = 1e9, tm = t, idm = 1.0;
   bool acerto = false;
   vec2 h = vec2(1.0);
-  for (int i = 0; i < 120; i++) {
+  for (int i = 0; i < 72; i++) {  // Uno: 72 passos (eram 120)
     vec3 p = ro + rd * t;
     h = mapa(p);
     float e = uPix * t;
-    if (h.x < e * 0.35) { acerto = true; break; }
+    if (h.x < e * 0.6) { acerto = true; break; }
     float r = h.x / t;
     if (r < melhor) { melhor = r; tm = t; idm = h.y; }
-    t += h.x * 0.88;
+    t += h.x * 0.95;
     if (t > tF) break;
   }
   float alfa = 1.0;

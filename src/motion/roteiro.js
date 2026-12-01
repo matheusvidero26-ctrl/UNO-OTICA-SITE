@@ -13,7 +13,7 @@ export const CENAS = [
   { id: 'fecho', telas: 1.7 },
 ];
 // uma "tela" do roteiro vale PASSO alturas de rolagem: dá tempo de ver cada estado antes do próximo marco
-export const PASSO = 2;
+export const PASSO = 1;  // Uno: era 2; a página ficou com metade da rolagem
 export const INI = {};
 {
   let a = 0;

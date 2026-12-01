@@ -17,8 +17,8 @@ gsap.registerPlugin(ScrollTrigger);
 
 // o filme anda no máximo a VMAX telas por segundo, por mais rápido que se role: cada marco tem tempo de
 // tocar inteiro. Se a rolagem abre mais de SALTO telas de distância, o filme corta pela névoa até ela.
-const VMAX = 0.75;
-const SALTO = 1.5;
+const VMAX = 1.6;   // teto do filme em telas por segundo (era 0,75: segurava demais e parecia travado)
+const SALTO = 4;    // só links distantes da nav cortam pela névoa
 
 const PAPEL = new THREE.Color('#f6f3ec');
 // a interface acompanha a névoa do salto (a troca de estado dela acontece escondida)
@@ -63,10 +63,11 @@ export class Diretor {
 
   inicia() {
     if (!this.reduzido) {
-      this.lenis = new Lenis({ lerp: 0.065, wheelMultiplier: 0.8, smoothWheel: true, syncTouch: false });
+      this.lenis = new Lenis({ lerp: 0.16, wheelMultiplier: 1.15, smoothWheel: true, syncTouch: false });
       this.lenis.on('scroll', ScrollTrigger.update);
       // a rolagem encosta na parada mais próxima quando para perto dela (nunca puxa de longe)
-      this.snap = new Snap(this.lenis, { type: 'proximity', distanceThreshold: '30%', debounce: 260, duration: 0.9, easing: t => 1 - Math.pow(1 - t, 3) });
+      // Uno: sem o ímã das paradas (puxava a rolagem e parecia travar)
+      if (false) this.snap = new Snap(this.lenis, { type: 'proximity', distanceThreshold: '18%', debounce: 320, duration: 0.7, easing: t => 1 - Math.pow(1 - t, 3) });
     }
     this.ultimo = performance.now();
     gsap.ticker.add(t => this.quadro(t * 1000));
@@ -162,7 +163,8 @@ export class Diretor {
     // a parede do fim: o painel do formulário só sobe depois que o estojo fechou (rolando rápido, a rolagem
     // espera aqui o play terminar; os links da nav passam, porque saltam pela névoa)
     const parede = INI.fim * innerHeight * PASSO;
-    if (this.lenis && !this.livre && this.play.escuro < 0.98 && this.scroll() > parede) this.lenis.scrollTo(parede, { immediate: true, force: true });
+    // Uno: parede desligada (segurava a rolagem no fim); o estojo acelera sozinho no fecho.js
+    void parede;
     const real = this.scroll() / (innerHeight * PASSO);
     this.real = real;
     if (this.yv === undefined || this.reduzido) this.yv = real;
@@ -170,9 +172,8 @@ export class Diretor {
       const falta = real - this.yv;
       if (Math.abs(falta) > SALTO) this.salta();
       else {
-        // segue a rolagem amortecido, com teto de velocidade
-        const passo = falta * (1 - Math.exp(-5 * dt)), teto = VMAX * dt;
-        this.yv += Math.max(-teto, Math.min(teto, passo));
+        // Uno: o filme segue a rolagem na hora, sem teto de velocidade (o Lenis já suaviza)
+        this.yv = real;
       }
     }
     const y = this.yv;

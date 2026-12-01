@@ -49,7 +49,7 @@ vec3 normal(vec3 p) {
 }
 float oclusao(vec3 p, vec3 n) {
   float o = 0.0, s = 1.0;
-  for (int i = 1; i <= 5; i++) { float h = 1.0 + 3.0 * float(i); o += (h - dist(p + n * h)) * s; s *= 0.62; }
+  for (int i = 1; i <= 2; i++) { float h = 1.0 + 7.5 * float(i); o += (h - dist(p + n * h)) * s; s *= 0.62; }
   return clamp(1.0 - 0.03 * o, 0.15, 1.0);
 }
 vec2 caixa(vec3 ro, vec3 rd, vec3 mn, vec3 mx) {
@@ -66,7 +66,7 @@ void main() {
   bool acerto = false;
   float melhor = 1e9, tm = t;
   vec2 h;
-  for (int i = 0; i < 110; i++) {
+  for (int i = 0; i < 70; i++)  /* Uno: eram 110 */ {
     vec3 p = ro + rd * t;
     h = mapa(p);
     if (h.x < uPix * t * 0.35) { acerto = true; break; }

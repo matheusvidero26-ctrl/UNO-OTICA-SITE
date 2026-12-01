@@ -19,7 +19,7 @@ export function fecho(ctx) {
   const pintaTitulo = () => titulo.forEach(it => it.cor.copy(TINTA).lerp(OSSO, cor.k));
 
   const adiantado = () => d.real > INI.fim - 0.15;
-  const RAPIDO = 2;
+  const RAPIDO = 3;
   const play = gsap.timeline({ paused: true })
     .to(pl, { dobraD: 1.55, duration: 0.75, ease: EASE.io }, 0)
     .to(pl, { dobraE: 1.5, duration: 0.75, ease: EASE.io }, 0.28)
@@ -64,7 +64,7 @@ export function fecho(ctx) {
       // sobe com o estojo aberto em cima dele)
       if (adiantado() && play.progress() < 1) {
         if (play.reversed() || !play.isActive()) play.reversed(false).play();
-        play.timeScale(RAPIDO);
+        play.timeScale(d.real > INI.fim + 0.3 ? 8 : RAPIDO);  // Uno: passou direto, fecha quase na hora
       }
     },
   };

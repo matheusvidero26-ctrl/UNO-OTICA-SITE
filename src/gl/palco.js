@@ -12,7 +12,12 @@ export class Palco {
   constructor(canvas, { dprMax = 2 } = {}) {
     this.canvas = canvas;
     this.dprMax = dprMax;
-    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance', stencil: false }));
+    // qualidade adaptativa: a resolução interna cai se o quadro passa de ~19 ms e volta devagar se sobra tempo.
+    // É o que segura os 60 fps em notebook com placa integrada (o raymarching e a pirâmide pesam por pixel).
+    // começa em 0,8 (a página é quase toda desfocada: quase não se nota) e cai até 0,5 se precisar
+    this.escala = 0.8;
+    this.medidor = { soma: 0, n: 0, ultimo: 0, desde: 0 };
+    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false }));
     r.autoClear = false;
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.NoToneMapping;
@@ -81,7 +86,7 @@ export class Palco {
 
   resize() {
     const w = window.innerWidth, h = window.innerHeight;
-    this.dpr = Math.min(window.devicePixelRatio || 1, this.dprMax);
+    this.dpr = Math.max(0.45, Math.min(window.devicePixelRatio || 1, this.dprMax) * this.escala);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setSize(w, h, false);
     this.w = w; this.h = h;
@@ -108,8 +113,33 @@ export class Palco {
     this.renderer.render(this.quad, this.camQuad);
   }
 
+  /** mede o tempo entre quadros e ajusta a escala da resolução a cada 1,2 s */
+  qualidade(tempo) {
+    const m = this.medidor;
+    if (m.ultimo) {
+      const dt = tempo - m.ultimo;
+      if (dt < 100) { m.soma += dt; m.n++; }   // ignora pausas (aba escondida, troca de cena)
+    }
+    m.ultimo = tempo;
+    if (!m.desde) m.desde = tempo;
+    if (tempo - m.desde < 600 || m.n < 20) return;
+    const media = m.soma / m.n;
+    m.soma = 0; m.n = 0; m.desde = tempo;
+    // diagnóstico: abra o site com ?fps no fim do endereço para ver o tempo de quadro e a escala
+    if (location.search.includes('fps')) {
+      let el = document.getElementById('fps');
+      if (!el) { el = document.createElement('div'); el.id = 'fps'; el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;font:12px monospace;background:#000;color:#0f0;padding:4px 6px'; document.body.append(el); }
+      el.textContent = `${(1000 / media).toFixed(0)} fps · ${media.toFixed(1)} ms · escala ${this.escala.toFixed(2)} · ${this.bw}x${this.bh}`;
+    }
+    let nova = this.escala;
+    if (media > 18) nova = Math.max(0.5, this.escala * (media > 28 ? 0.7 : 0.85));
+    else if (media < 12 && this.escala < 0.9) nova = Math.min(1, this.escala + 0.08);
+    if (Math.abs(nova - this.escala) > 0.01) { this.escala = nova; this.resize(); }
+  }
+
   render(tempo) {
     if (!this.ativo) return;
+    this.qualidade(tempo);
     const r = this.renderer, e = this.estado;
     this.placa.atualiza();
 

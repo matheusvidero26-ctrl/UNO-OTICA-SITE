@@ -32,3 +32,5 @@ O guia técnico completo do projeto está em `CLAUDE.md` (seção "Personalizar"
 - Sem o ímã das paradas (lenis/snap) e sem a parede do fim; o estojo acelera sozinho se a pessoa passar direto.
 - Lenis mais rápido: `lerp` 0,16 e `wheelMultiplier` 1,15.
 - Resolução máxima 1,25× no celular e 1,5× no computador, com ajuste automático.
+- Modo leve (dez/2026): resolução máx. 1×, começa em 0,8 e cai até 0,5; raymarching dos óculos com 72 passos (eram 120) e do estojo com 70 (eram 110); oclusão com 2 amostras.
+- Diagnóstico: abra `http://localhost:5181/?fps` para ver fps, ms por quadro e a escala no canto da tela.
