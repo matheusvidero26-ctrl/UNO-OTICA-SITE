@@ -15,7 +15,7 @@ export class Palco {
     // Uno: a página (texto, fotos, desfoque e lentes) fica sempre na resolução da tela, nítida.
     // Só a armação e o estojo (o raymarching, que é o que pesa) desenham num alvo menor, que se
     // ajusta sozinho: começa em 0,75 e cai até 0,45 se o quadro passar de ~18 ms.
-    this.escala = 0.75;
+    this.escala = 1;
     this.medidor = { soma: 0, n: 0, ultimo: 0, desde: 0 };
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false }));
     r.autoClear = false;
@@ -144,8 +144,8 @@ export class Palco {
       el.textContent = `${(1000 / media).toFixed(0)} fps · ${media.toFixed(1)} ms · página ${this.bw}x${this.bh} · 3D ${this.aw}x${this.ah}`;
     }
     let nova = this.escala;
-    if (media > 18) nova = Math.max(0.45, this.escala * (media > 28 ? 0.7 : 0.85));
-    else if (media < 12 && this.escala < 1) nova = Math.min(1, this.escala + 0.08);
+    if (media > 18) nova = Math.max(0.7, this.escala * 0.9);
+    else if (media < 12 && this.escala < 1) nova = Math.min(1, this.escala + 0.1);
     if (Math.abs(nova - this.escala) > 0.01) {
       this.escala = nova;
       this.aw = Math.max(2, Math.round(this.bw * nova)); this.ah = Math.max(2, Math.round(this.bh * nova));

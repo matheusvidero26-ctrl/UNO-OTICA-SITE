@@ -35,3 +35,4 @@ O guia técnico completo do projeto está em `CLAUDE.md` (seção "Personalizar"
 - Modo leve (dez/2026): resolução máx. 1×, começa em 0,8 e cai até 0,5; raymarching dos óculos com 72 passos (eram 120) e do estojo com 70 (eram 110); oclusão com 2 amostras.
 - Diagnóstico: abra `http://localhost:5181/?fps` para ver fps, ms por quadro e a escala no canto da tela.
 - Texto nítido de novo (dez/2026): a página e as lentes ficam na resolução da tela (até 1,5×). Só a armação e o estojo desenham num alvo menor (`rtArm` no `palco.js`, camada 1), que começa em 75% e se ajusta sozinho até 45%; as lentes testam a profundidade desse alvo para ficarem atrás do aro.
+- Dez/2026 (última): rolagem de volta ao original da demo (PASSO 2, Lenis 0,065/0,8, ímã das paradas, teto 0,75 tela/s, parede do fim). Armação 3D em resolução cheia (cai até 70% só se o quadro passar de 18 ms), raymarching com 96 passos.

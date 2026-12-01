@@ -239,14 +239,14 @@ void main() {
   float melhor = 1e9, tm = t, idm = 1.0;
   bool acerto = false;
   vec2 h = vec2(1.0);
-  for (int i = 0; i < 72; i++) {  // Uno: 72 passos (eram 120)
+  for (int i = 0; i < 96; i++) {  // Uno: 96 passos (eram 120)
     vec3 p = ro + rd * t;
     h = mapa(p);
     float e = uPix * t;
-    if (h.x < e * 0.6) { acerto = true; break; }
+    if (h.x < e * 0.35) { acerto = true; break; }
     float r = h.x / t;
     if (r < melhor) { melhor = r; tm = t; idm = h.y; }
-    t += h.x * 0.95;
+    t += h.x * 0.88;
     if (t > tF) break;
   }
   float alfa = 1.0;
